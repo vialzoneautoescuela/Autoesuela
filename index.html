@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de alumnos</title>
+<meta name="theme-color" content="#0b4ea2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Autoescuela">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/*
+VOICE: cuaderno de trabajo del profesor de autoescuela: directo, rápido de rellenar entre clases.
+IDEA: la hoja de examen de la DGT y la señalización vial: azul de señal, blanco, rojo de prohibición.
+PICTURE: el tablero semanal (lunes a domingo) con las prácticas como placas de señal.
+COLOUR and TYPE: azul señal #0b4ea2 dominante, blanco, rojo #d7261e para eliminatorias, ámbar #f2a900 deficientes; Overpass (rotulación de carretera).
+LAYOUT: barra azul con pestañas, semana arriba, resumen y lista por alumno debajo; formularios en hoja lateral.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0d1522);--card:light-dark(#fff,#16213a);--ink:light-dark(#0f1a2b,#e9eef7);--mut:light-dark(#5a6678,#9aa8bf);--line:light-dark(#dbe1ea,#2a3757);--blue:#0b4ea2;--blue2:light-dark(#e6eefa,#1b2d52);--red:#d7261e;--amb:#f2a900;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 0 max(4vw,16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:12px}
+.sign{width:38px;height:38px;flex:none}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.85}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:20px max(4vw,16px) 60px;max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.w{background:#fff;color:var(--blue);border-color:#fff}
+.btn.d{color:var(--red)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{margin:0 auto 0 0;font-size:24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.kpi span{color:var(--mut);font-size:14px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:180px;display:flex;flex-direction:column;gap:6px}
+.day.today{border:2px solid var(--blue)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.dh small{color:var(--mut);font-weight:400}
+.ev{border-radius:8px;padding:6px 8px;background:var(--blue);color:#fff;cursor:pointer;font-size:14px;line-height:1.3;border:0;text-align:left;width:100%}
+.ev.x{background:var(--card);color:var(--ink);border:2px solid var(--red)}
+.ev .h{font-weight:800;white-space:nowrap}
+.add{margin-top:auto;border:1px dashed var(--line);background:none;border-radius:8px;min-height:36px;color:var(--mut);cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:var(--blue2)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.apto{background:#d9f2e3;color:#14612f}.noapto{background:#fde2e0;color:#a3170f}.np{background:#eceff3;color:#4a5568}
+.L{color:var(--mut)}.D{color:#a66f00}.E{color:var(--red)}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.bars .r{display:grid;grid-template-columns:minmax(0,10em) 1fr 3em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bars .t{height:12px;background:var(--blue2);border-radius:6px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--blue)}
+.sheet{position:fixed;inset:0;background:rgba(5,12,25,.55);display:none;justify-content:flex-end;z-index:9}
+.sheet.on{display:flex}
+.panel{background:var(--bg);width:min(720px,100%);height:100%;overflow:auto;padding:20px max(3vw,16px) 80px}
+.panel h3{font-size:24px;margin:0 0 14px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+textarea{min-height:70px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.chip{min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid td{padding:6px 4px}
+.cnt{display:inline-flex;align-items:center;gap:2px}
+.cnt button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.cnt b{width:22px;text-align:center}
+.verdict{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;margin:10px 0;font-weight:800;font-size:20px}
+.verdict.ok{background:#d9f2e3;color:#14612f}.verdict.ko{background:#fde2e0;color:#a3170f}
+.verdict small{font-weight:400;font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:-80px;padding:12px 0;background:var(--bg)}
+.note{font-size:13px;color:var(--mut)}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+#st{font-size:13px;opacity:.9}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:6px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pc.s3{border-top-color:var(--ok)}.pc.s2{border-top-color:var(--amb)}.pc.s1{border-top-color:var(--red)}
+.ph{display:flex;gap:12px;align-items:center}
+.gauge{width:84px;height:84px;flex:none}
+.ph h3{margin:0;font-size:20px;line-height:1.15}
+.st3{background:#d9f2e3;color:#14612f}.st2{background:#fff1cc;color:#7a5200}.st1{background:#fde2e0;color:#a3170f}
+.spark{width:100%;height:auto;display:block}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mut);text-align:center}
+.mini b{display:block;font-size:20px;color:var(--ink)}
+.req{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:3px}
+.req li::before{content:"✗";display:inline-block;width:1.4em;color:var(--red);font-weight:800}
+.req li.y::before{content:"✓";color:var(--ok)}
+.hm{display:grid;gap:2px;font-size:12px;align-items:center}
+.hm i{display:block;height:18px;border-radius:3px;background:var(--blue2)}
+.hm i.l{background:#f7d774}.hm i.d{background:#f2a900}.hm i.e{background:var(--red)}
+.hm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cov{display:flex;flex-wrap:wrap;gap:4px}.cov span{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.cov span.y{background:var(--blue);border-color:var(--blue);color:#fff}
+.rec{font-size:14px;background:var(--blue2);border-radius:8px;padding:8px 10px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.rule>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-weight:700}
+.dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-bottom:6px;min-height:26px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block}.dot.L{background:#f7d774}.dot.D{background:var(--amb)}.dot.E{background:var(--red)}
+.gtype{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.gtype>div{background:var(--card);border-radius:12px;padding:12px 14px;border-left:8px solid}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.sec>summary{padding:12px 14px;font-size:18px;display:flex;gap:10px;align-items:center}
+.sec .num{background:var(--blue);color:#fff;border-radius:8px;min-width:36px;text-align:center;font-weight:800}
+.sec .in{padding:0 14px 14px}
+.code{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.code>b{font-variant-numeric:tabular-nums;color:var(--blue)}
+.ex{display:grid;gap:3px;font-size:14px;grid-column:2}
+.ex i{font-style:normal;font-weight:800;display:inline-block;width:2em;text-align:center;border-radius:4px;margin-right:.3em}
+.ex i.L,.qL{background:#f7d774;color:#4a3a00}.ex i.D,.qD{background:var(--amb);color:#3b2600}.ex i.E,.qE{background:var(--red);color:#fff}
+.qa{display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:8px 0}
+.qa select{flex:1 1 260px}
+.qa .btn{min-width:52px}
+.anot{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.anot button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;min-height:34px;cursor:pointer;font-size:14px}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);align-items:center}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+@media(max-width:900px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.day{min-height:110px}.split{grid-template-columns:1fr}}
+@media(max-width:600px){#st{width:100%}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.week{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.panel{animation:sl .2s ease-out}@keyframes sl{from{transform:translateX(30px);opacity:.4}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="top">
+  <h1><svg class="sign" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="7" fill="#fff"/><rect x="5" y="5" width="30" height="30" rx="5" fill="#0b4ea2"/><path d="M20 9v22M13 16l7-7 7 7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Control de alumnos</h1>
+  <div class="bar" style="margin:0"><span id="st">Conectando…</span><button class="btn w" id="bNewP">+ Práctica</button><button class="btn w" id="bNewX">+ Examen</button></div>
+ </div>
+ <nav id="nav"><a href="#semana">Semana</a><a href="#alumnos">Alumnos</a><a href="#progreso">Progreso</a><a href="#examenes">Exámenes</a><a href="#guia">Guía examinador</a><a href="#datos">Datos</a></nav>
+</header>
+<main id="view"></main>
+<div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+// ---------- Constantes DGT ----------
+const CATS=['Comprobaciones previas','Instalación en el vehículo','Incorporación a la circulación','Progresión normal','Desplazamiento lateral','Adelantamientos','Intersecciones','Cambio de dirección','Cambio de sentido','Paradas y estacionamientos','Obediencia de las señales','Utilización de las luces','Otros (mandos, conducción eficiente, comportamiento)'];
+const EJS=['Arranque y parada','Marcha atrás','Aparcamiento en línea','Aparcamiento en batería','Arranque en pendiente','Glorietas','Intersecciones','Cambio de sentido','Incorporación a autovía','Adelantamiento','Conducción en ciudad','Carretera convencional','Conducción eficiente','Recorrido de examen','Conducción nocturna'];
+// Códigos de la hoja de examen (prueba de circulación en vías abiertas).
+// [índice en CATS, título, descripción, [[código, nombre, ejemplos {L,D,E}]]]. Apartados 1-13 oficiales; algunos subcódigos orientativos (ver nota en la guía).
+const COD=[
+[0,'Comprobaciones previas','Antes de arrancar el examinador pide comprobar elementos del vehículo o pregunta por ellos.',[
+ ['1.1','Comprobaciones generales',{L:'Comprobar de forma incompleta o desordenada luces, neumáticos o niveles',D:'No saber realizar la comprobación pedida de un elemento de seguridad'}],
+ ['1.2','Comprobaciones específicas',{L:'Dudar al localizar un mando o testigo del cuadro',D:'Desconocer el funcionamiento de un elemento que se pregunta (desempañador, antinieblas…)'}]]],
+[1,'Instalación en el vehículo','Ajuste del puesto de conducción antes de iniciar la marcha.',[
+ ['2.1','Asiento',{L:'Posición poco adecuada que no impide el manejo',D:'Posición que dificulta el manejo de pedales o volante'}],
+ ['2.2','Espejos retrovisores',{L:'No ajustar los espejos antes de salir',D:'Circular con un espejo que no permite ver la zona trasera'}],
+ ['2.3','Cinturón de seguridad',{D:'Abrochárselo tarde, con el vehículo ya en movimiento',E:'Circular sin el cinturón abrochado'}],
+ ['2.4','Casco (motocicleta)',{D:'Casco mal ajustado',E:'Circular sin casco'}]]],
+[2,'Incorporación a la circulación','Salir de una plaza, del arcén o de un carril de aceleración al tráfico.',[
+ ['3.1','Observación',{L:'Mirar solo por el espejo sin girar la cabeza al ángulo muerto',D:'No observar antes de incorporarse',E:'Incorporarse sin mirar y provocar que otro frene o esquive'}],
+ ['3.2','Señalización',{L:'Señalizar tarde o quitar el intermitente antes de tiempo',D:'No señalizar la incorporación'}],
+ ['3.3','Ejecución',{L:'Arranque brusco o titubeante',D:'Incorporarse muy lento entorpeciendo a los demás',E:'Obligar a frenar o maniobrar a otro usuario'}]]],
+[3,'Progresión normal','La conducción en recta: posición, distancias, velocidad y atención.',[
+ ['4.1','Posición en la vía y en el carril',{L:'Pisar una línea discontinua sin necesidad o circular sobre ella',D:'Circular por el carril izquierdo sin motivo',E:'Pisar o rebasar una línea continua'}],
+ ['4.2','Separación lateral',{L:'Separación escasa con vehículos estacionados',D:'Separación insuficiente con ciclistas o peatones',E:'Separación que crea un peligro real a un ciclista o peatón'}],
+ ['4.3','Distancia de seguridad',{L:'Distancia algo corta sin riesgo',D:'Distancia que obliga a frenar con fuerza',E:'Distancia que pone en peligro de alcance'}],
+ ['4.4','Velocidad',{L:'Exceder el límite en pocos km/h (hasta unos 10) o circular algo lento',D:'Velocidad inadecuada que entorpece o excede claramente el límite',E:'Exceder el límite en 30 km/h o más, o velocidad que causa peligro'}],
+ ['4.5','Observación y atención al tráfico',{L:'Mirar poco por los espejos en recta',D:'No detectar a tiempo una situación de tráfico',E:'No percibir un peligro y requerir la intervención del examinador'}]]],
+[4,'Desplazamiento lateral','Cambios de carril y desplazamientos laterales.',[
+ ['5.1','Observación',{L:'No comprobar el ángulo muerto',D:'Cambiar de carril sin observar',E:'Cambiar de carril obligando a frenar a quien viene detrás'}],
+ ['5.2','Señalización',{L:'Señalizar tarde',D:'No señalizar el cambio de carril'}],
+ ['5.3','Ejecución',{L:'Cambio de carril lento o en zigzag',D:'Atravesar varios carriles de golpe',E:'Desplazarse cruzando una línea continua'}]]],
+[5,'Adelantamientos','Adelantar a otro vehículo y comportarse al ser adelantado.',[
+ ['6.1','Observación',{D:'No observar antes de adelantar',E:'Iniciar el adelantamiento con un vehículo de frente sin espacio suficiente'}],
+ ['6.2','Señalización',{L:'No señalizar el regreso al carril',D:'No señalizar el inicio del adelantamiento'}],
+ ['6.3','Ejecución',{L:'Adelantamiento lento',D:'Volver al carril demasiado pronto, cerrando al adelantado',E:'Adelantar en lugar prohibido o con peligro'}],
+ ['6.4','Al ser adelantado',{D:'Aumentar la velocidad cuando le adelantan',E:'Dificultar el adelantamiento creando peligro'}]]],
+[6,'Intersecciones','Cruces, glorietas y prioridad de paso.',[
+ ['7.1','Observación',{L:'Observación tardía de la intersección',D:'Llegar sin observar a ambos lados'}],
+ ['7.2','Señalización',{L:'Señalizar tarde en la glorieta',D:'No señalizar la salida o el giro'}],
+ ['7.3','Posición y colocación',{L:'Colocación incorrecta antes de girar',D:'Elegir el carril equivocado en la glorieta y entorpecer'}],
+ ['7.4','Velocidad de aproximación',{L:'Llegar algo rápido',D:'Llegar demasiado rápido teniendo que frenar fuerte'}],
+ ['7.5','Detención',{L:'Detenerse de forma brusca ante la señal',D:'Detenerse invadiendo el paso de peatones o la línea',E:'No detenerse y obstaculizar a un vehículo con prioridad'}],
+ ['7.6','Reanudación de la marcha',{L:'Arrancar con dudas habiendo espacio',D:'Esperar sin necesidad y entorpecer',E:'Reanudar la marcha cortando a un vehículo con prioridad'}]]],
+[7,'Cambio de dirección','Giros a derecha e izquierda.',[
+ ['8.1','Observación',{L:'No mirar el espejo antes de girar',D:'No observar a peatones o ciclistas al girar',E:'Girar sin observar y crear peligro'}],
+ ['8.2','Señalización',{L:'Señalizar tarde',D:'No señalizar el giro'}],
+ ['8.3','Posición previa',{L:'No ceñirse al lado correspondiente',D:'Girar desde un carril que no corresponde'}],
+ ['8.4','Ejecución',{L:'Giro abierto o cerrado sin riesgo',D:'Invadir el carril contrario al girar',E:'Invadir el carril contrario con un vehículo de frente'}]]],
+[8,'Cambio de sentido','Cambio de sentido y maniobras de marcha atrás asociadas.',[
+ ['9.1','Observación',{L:'Observación incompleta',D:'No observar antes de iniciar el cambio',E:'Hacer el cambio con tráfico cercano creando peligro'}],
+ ['9.2','Señalización',{L:'Señalizar tarde',D:'No señalizar'}],
+ ['9.3','Lugar elegido',{D:'Elegir un lugar poco adecuado',E:'Cambiar de sentido donde está prohibido'}],
+ ['9.4','Ejecución',{L:'Necesitar más maniobras de las precisas',D:'Subir la rueda a la acera',E:'Golpear la acera u obstáculo con riesgo'}]]],
+[9,'Paradas y estacionamientos','Detenerse, aparcar en línea, en batería y marcha atrás.',[
+ ['10.1','Observación',{L:'Observación incompleta en la maniobra',D:'Maniobrar sin mirar atrás'}],
+ ['10.2','Señalización',{L:'Señalizar tarde la parada',D:'No señalizar la parada'}],
+ ['10.3','Lugar elegido',{D:'Parar donde dificulta la circulación',E:'Parar o estacionar en un lugar prohibido o peligroso'}],
+ ['10.4','Ejecución',{L:'Quedar algo separado del bordillo o necesitar varias correcciones',D:'Subir la rueda al bordillo o quedar mal colocado',E:'Golpear a otro vehículo u obstáculo'}]]],
+[10,'Obediencia de las señales','Agentes, semáforos, marcas viales y señales verticales.',[
+ ['11.1','Agentes de la circulación',{E:'No obedecer las indicaciones de un agente'}],
+ ['11.2','Semáforos',{L:'Arrancar con retraso en verde',D:'Frenar en ámbar de forma brusca e innecesaria',E:'Pasar en rojo'}],
+ ['11.3','Marcas viales',{L:'Detenerse pasada la línea de detención sin invadir el cruce',D:'No respetar una flecha de dirección obligatoria',E:'Invadir un cebreado o una marca de prohibición con peligro'}],
+ ['11.4','Señales verticales',{D:'No respetar una limitación indicada por señal',E:'Saltarse un STOP, un ceda el paso con riesgo o una dirección prohibida'}]]],
+[11,'Utilización de las luces','Uso del alumbrado y la señalización óptica.',[
+ ['12.1','Luces de posición',{L:'No encenderlas cuando corresponde'}],
+ ['12.2','Antiniebla',{L:'Usarlas sin necesidad',D:'Llevar la antiniebla trasera encendida sin niebla'}],
+ ['12.3','Emergencia y otras señales ópticas',{L:'No usar las de emergencia cuando corresponde'}],
+ ['12.4','Alumbrado de cruce',{L:'No encenderlo en túnel o con poca luz',E:'Circular de noche o en túnel sin alumbrado'}],
+ ['12.5','Alumbrado de carretera',{L:'Tardar en cambiar a cruce',E:'Deslumbrar a otro conductor'}]]],
+[12,'Otros: mandos, conducción eficiente y comportamiento','Manejo del vehículo y actitud con el resto de usuarios.',[
+ ['13.1','Manejo de mandos',{L:'Calar el motor, tirones de embrague, marcha inadecuada',D:'Ir en punto muerto o perder el control del volante',E:'El examinador tiene que actuar sobre los mandos (doble pedal o volante)'}],
+ ['13.1.8','Conducción eficiente',{L:'Revolucionar el motor o no usar la marcha larga adecuada'}],
+ ['13.2','Peatones y ciclistas',{D:'Dudar o entorpecer ante un peatón que espera para cruzar',E:'No ceder el paso a un peatón o ciclista que tiene prioridad'}],
+ ['13.3','Otros comportamientos',{L:'Uso innecesario del claxon',D:'Abrir la puerta sin mirar',E:'Conducción temeraria o accidente'}]]]];
+const CODIGOS=COD.flatMap(([c,,,list])=>list.map(([k,n,ex])=>({k,n,c,ex})));
+const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+// Criterio DGT (permiso B): no apto con 1 eliminatoria, 2 deficientes, 1 deficiente + 5 leves, o 10 leves.
+function veredicto(f){let L=0,D=0,E=0;for(const k in f||{}){L+=+f[k].L||0;D+=+f[k].D||0;E+=+f[k].E||0}
+ const ko=E>=1||D>=2||(D>=1&&L>=5)||L>=10;return{L,D,E,ok:!ko}}
+
+// ---------- Utilidades ----------
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const fmt=s=>{if(!s)return'';const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+const lunes=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hm=m=>{m=+m||0;return Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+
+// ---------- Almacenamiento: nube (db) con respaldo local ----------
+let S={a:{},p:{},x:{}};let col=null,cloud=false,wk=lunes(new Date()),selA=null;
+const LK='autoescuela-v1';
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)S=j}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+function st(t){$('#st').textContent=t}
+async function put(kind,obj){S[kind][obj.id]=obj;render();
+ if(cloud){try{await col.doc(kind+'_'+obj.id).set(obj)}catch(e){st(e.code==='quota_exceeded'?'Almacenamiento lleno: borra registros antiguos':'No se pudo guardar en la nube')}}else saveLocal()}
+async function del(kind,id){delete S[kind][id];render();
+ if(cloud){try{await col.doc(kind+'_'+id).delete()}catch(e){st('No se pudo borrar en la nube')}}else saveLocal()}
+async function init(){loadLocal();render();st('Guardado en este dispositivo');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return;
+ try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=user&&await user.id();
+  if(!db||!id){st('Guardado en este navegador');return}
+  col=db.collection('data/users/'+id);
+  const t=setTimeout(()=>st('Sin conexión con la nube todavía…'),10000);
+  col.onSnapshot(snap=>{const n={a:{},p:{},x:{}};for(const d of snap.docs){const v=d.data();const k=d.id.split('_')[0];if(n[k])n[k][v.id]=v}
+   if(!snap.metadata.fromCache){clearTimeout(t);st('Guardado en la nube ✓')}
+   const wasCloud=cloud;cloud=true;
+   if(!wasCloud&&snap.empty&&!snap.metadata.fromCache&&Object.keys(S.a).length){migrar();return}
+   S=n;render()},e=>{clearTimeout(t);cloud=false;st('Guardado en este navegador')})
+ }catch(e){st('Guardado en este navegador')}}
+async function migrar(){for(const k of['a','p','x'])for(const v of Object.values(S[k])){try{await col.doc(k+'_'+v.id).set(v)}catch(e){}}}
+
+// ---------- Datos derivados ----------
+const alumnos=()=>Object.values(S.a).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+const nom=id=>S.a[id]?.nombre||'(alumno borrado)';
+const pracDe=id=>Object.values(S.p).filter(p=>p.alumno===id).sort((a,b)=>(b.fecha+b.hora).localeCompare(a.fecha+a.hora));
+const exDe=id=>Object.values(S.x).filter(x=>x.alumno===id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+const resTag=r=>`<span class="tag ${r==='Apto'?'apto':r==='No apto'?'noapto':'np'}">${esc(r)}</span>`;
+const faltasTxt=f=>{const v=veredicto(f);return `<span class="L">${v.L} L</span> · <span class="D">${v.D} D</span> · <span class="E">${v.E} E</span>`};
+
+// ---------- Vistas ----------
+function vSemana(){
+ const ini=wk,fin=addD(wk,6),hoy=ymd(new Date());
+ const ps=Object.values(S.p).filter(p=>p.fecha>=ymd(ini)&&p.fecha<=ymd(fin));
+ const xs=Object.values(S.x).filter(x=>x.fecha>=ymd(ini)&&x.fecha<=ymd(fin));
+ const min=ps.reduce((s,p)=>s+(+p.dur||0),0);
+ const por={};ps.forEach(p=>{por[p.alumno]=(por[p.alumno]||0)+1});
+ const max=Math.max(1,...Object.values(por));
+ const days=DIAS.map((d,i)=>{const f=ymd(addD(ini,i));
+  const evs=[...ps.filter(p=>p.fecha===f).map(p=>({h:p.hora,html:`<button class="ev" data-p="${esc(p.id)}"><span class="h">${esc(p.hora)}</span> ${esc(nom(p.alumno))}<br><small>${esc(p.dur)} min · ${(p.ejercicios||[]).length} ejerc.</small></button>`})),
+   ...xs.filter(x=>x.fecha===f).map(x=>({h:x.hora||'',html:`<button class="ev x" data-x="${esc(x.id)}"><span class="h">Examen</span> ${esc(nom(x.alumno))}<br>${resTag(x.resultado)}</button>`}))].sort((a,b)=>a.h.localeCompare(b.h));
+  return `<div class="day${f===hoy?' today':''}"><div class="dh">${d}<small>${parse(f).getDate()}/${parse(f).getMonth()+1}</small></div>${evs.map(e=>e.html).join('')}<button class="add" data-add="${f}" aria-label="Añadir práctica el ${d}">+ práctica</button></div>`}).join('');
+ return `<div class="bar"><h2>Semana del ${fmt(ymd(ini))} al ${fmt(ymd(fin))}</h2><button class="btn" id="wPrev" aria-label="Semana anterior">←</button><button class="btn" id="wHoy">Hoy</button><button class="btn" id="wNext" aria-label="Semana siguiente">→</button></div>
+ <div class="kpis"><div class="kpi"><b>${ps.length}</b><span>prácticas esta semana</span></div><div class="kpi"><b>${esc(hm(min))}</b><span>al volante</span></div><div class="kpi"><b>${Object.keys(por).length}</b><span>alumnos atendidos</span></div><div class="kpi"><b>${xs.length}</b><span>exámenes (${xs.filter(x=>x.resultado==='Apto').length} aptos)</span></div></div>
+ <div class="week">${days}</div>
+ <div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">A quién he dado práctica esta semana</h3>
+ ${Object.keys(por).length?`<div class="bars">${Object.entries(por).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div class="r"><span>${esc(nom(id))}</span><div class="t"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join('')}</div>`:'<p class="empty">Aún no hay prácticas esta semana. Pulsa “+ práctica” en un día.</p>'}</div>`}
+
+function vAlumnos(){
+ const as=alumnos();
+ const rows=as.map(a=>{const ps=pracDe(a.id),xs=exDe(a.id);const ult=ps[0];const ap=xs.find(x=>x.tipo==='Práctico'&&x.resultado==='Apto');
+  return `<tr class="click" data-a="${esc(a.id)}"><td><b>${esc(a.nombre)}</b><br><small class="note">${esc(a.permiso)} · ${esc(a.estado)}</small></td><td class="n">${ps.length}</td><td>${ult?fmt(ult.fecha):'—'}</td><td class="n">${xs.length}</td><td>${ap?resTag('Apto'):xs[0]?resTag(xs[0].resultado):'—'}</td></tr>`}).join('');
+ const a=selA&&S.a[selA];
+ return `<div class="bar"><h2>Alumnos (${as.length})</h2><button class="btn p" id="bNewA">+ Alumno</button></div>
+ <div class="split"><div class="card">${as.length?`<table class="stack"><thead><tr><th>Alumno</th><th class="n">Prácticas</th><th>Última</th><th class="n">Exámenes</th><th>Resultado</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="empty">Todavía no hay alumnos. Empieza con “+ Alumno”.</p>'}</div>
+ <div>${a?ficha(a):'<div class="card empty">Selecciona un alumno para ver su ficha, prácticas y evolución de faltas.</div>'}</div></div>`}
+
+function ficha(a){const ps=pracDe(a.id),xs=exDe(a.id);
+ const tot={};ps.forEach(p=>{for(const k in p.faltas||{}){const f=p.faltas[k];tot[k]=(tot[k]||0)+(+f.L||0)+(+f.D||0)*3+(+f.E||0)*10}});
+ const top=Object.entries(tot).sort((x,y)=>y[1]-x[1]).slice(0,4);const mx=Math.max(1,...top.map(t=>t[1]));
+ const ejc={};ps.forEach(p=>(p.ejercicios||[]).forEach(e=>ejc[e]=(ejc[e]||0)+1));
+ const min=ps.reduce((s,p)=>s+(+p.dur||0),0);
+ return `<div class="card"><div class="bar"><h2>${esc(a.nombre)}</h2><button class="btn" id="bEdA">Editar</button><button class="btn p" id="bPA">+ Práctica</button></div>
+ <p class="note" style="margin-top:-8px">${esc(a.permiso)} · ${esc(a.estado)}${a.tel?' · Tel. '+esc(a.tel):''}${a.alta?' · Alta '+fmt(a.alta):''}</p>
+ <div class="kpis"><div class="kpi"><b>${ps.length}</b><span>prácticas</span></div><div class="kpi"><b>${esc(hm(min))}</b><span>en total</span></div><div class="kpi"><b>${xs.length}</b><span>exámenes</span></div></div>
+ ${top.length?`<h4 style="margin:4px 0">Dónde falla más <small class="note">(leve 1, deficiente 3, eliminatoria 10)</small></h4><div class="bars">${top.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="t"><i style="width:${v/mx*100}%;background:var(--red)"></i></div><b>${v}</b></div>`).join('')}</div>`:''}
+ ${Object.keys(ejc).length?`<h4 style="margin:12px 0 4px">Ejercicios practicados</h4><div class="chips">${Object.entries(ejc).map(([e,n])=>`<span class="chip">${esc(e)} ×${n}</span>`).join('')}</div>`:''}
+ ${a.notas?`<p>${esc(a.notas)}</p>`:''}</div>
+ <div class="card"><h4 style="margin:0 0 6px">Prácticas</h4>${ps.length?`<table><tbody>${ps.map(p=>{const v=veredicto(p.faltas);return `<tr class="click" data-p="${esc(p.id)}"><td>${fmt(p.fecha)} <small class="note">${esc(p.hora)}</small></td><td>${faltasTxt(p.faltas)}${(p.cod||[]).length?`<br><small class="note">${p.cod.map(x=>esc(x.k+x.t)).join(' · ')}</small>`:''}</td><td>${resTag(v.ok?'Apto':'No apto')}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Sin prácticas.</p>'}</div>
+ <div class="card"><h4 style="margin:0 0 6px">Exámenes</h4>${xs.length?`<table><tbody>${xs.map(x=>`<tr class="click" data-x="${esc(x.id)}"><td>${fmt(x.fecha)}</td><td>${esc(x.tipo)}</td><td>${resTag(x.resultado)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Sin exámenes.</p>'}</div>`}
+
+function vExamenes(){
+ const xs=Object.values(S.x).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ const pr=xs.filter(x=>x.resultado!=='No presentado'),ap=pr.filter(x=>x.resultado==='Apto');
+ const prac=pr.filter(x=>x.tipo==='Práctico'),apP=prac.filter(x=>x.resultado==='Apto');
+ const pct=(a,b)=>b?Math.round(a/b*100)+' %':'—';
+ return `<div class="bar"><h2>Exámenes</h2><button class="btn p" id="bNewX2">+ Examen</button></div>
+ <div class="kpis"><div class="kpi"><b>${xs.length}</b><span>presentados</span></div><div class="kpi"><b>${pct(ap.length,pr.length)}</b><span>aprobados (total)</span></div><div class="kpi"><b>${pct(apP.length,prac.length)}</b><span>aprobados en práctico</span></div><div class="kpi"><b>${xs.filter(x=>x.resultado==='No apto').length}</b><span>no aptos</span></div></div>
+ <div class="card">${xs.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Alumno</th><th>Tipo</th><th>Faltas</th><th>Resultado</th><th>Examinador/a</th></tr></thead><tbody>${xs.map(x=>`<tr class="click" data-x="${esc(x.id)}"><td>${fmt(x.fecha)}</td><td><b>${esc(nom(x.alumno))}</b></td><td>${esc(x.tipo)}</td><td>${x.tipo==='Práctico'?faltasTxt(x.faltas):''}</td><td>${resTag(x.resultado)}</td><td>${esc(x.examinador)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Aún no has registrado exámenes.</p>'}</div>`}
+
+function vDatos(){return `<div class="bar"><h2>Copia de seguridad</h2></div><div class="card">
+ <p>${cloud?'Tus datos se guardan en la nube, privados para tu cuenta: los verás desde cualquier dispositivo con tu sesión.':'Tus datos se guardan en este navegador. Haz copias con regularidad.'}</p>
+ <p><button class="btn p" id="bCopy">Copiar todos los datos (JSON)</button> <span id="cpOk" class="note"></span></p>
+ <p><button class="btn" id="bDl">Descargar copia (archivo)</button> <label class="btn" style="display:inline-flex;flex-direction:row;align-items:center;color:inherit;font-size:16px">Restaurar desde archivo<input type="file" id="fUp" accept=".json,application/json" hidden></label> <span id="dlOk" class="note"></span></p>
+ <label>O restaurar pegando aquí una copia y pulsa Importar<textarea id="imp" rows="5"></textarea></label>
+ <p><button class="btn" id="bImp">Importar</button> <span id="impOk" class="note"></span></p>
+ <p class="note">Criterio de calificación usado (prueba de circulación, permiso B): no apto con 1 falta eliminatoria, 2 deficientes, 1 deficiente y 5 leves, o 10 leves.</p></div>`}
+
+// ---------- Guía del examinador ----------
+let qG='';
+const exHTML=ex=>['E','D','L'].filter(t=>ex[t]).map(t=>`<span><i class="${t}">${t}</i>${esc(ex[t])}</span>`).join('');
+function guiaList(){const q=qG.trim().toLowerCase();
+ const secs=COD.map(([c,tit,desc,list],i)=>{const it=list.filter(([k,n,ex])=>!q||(k+' '+n+' '+tit+' '+Object.values(ex).join(' ')).toLowerCase().includes(q));
+  if(!it.length)return '';
+  return `<details class="sec"${q?' open':''}><summary><span class="num">${i+1}</span>${esc(tit)}</summary><div class="in"><p class="note" style="margin:0 0 6px">${esc(desc)}</p>${it.map(([k,n,ex])=>`<div class="code"><b>${k}</b><b>${esc(n)}</b><div class="ex">${exHTML(ex)}</div></div>`).join('')}</div></details>`}).join('');
+ return secs||'<p class="empty">Ningún código coincide con la búsqueda.</p>'}
+function vGuia(){const dots=(t,n)=>Array.from({length:n},()=>`<span class="dot ${t}"></span>`).join('');
+ return `<div class="bar"><h2>Guía del examinador</h2></div>
+ <div class="card"><h3 style="margin:0">Cuándo es NO APTO (permiso B)</h3>
+ <div class="rule"><div><div class="dots">${dots('E',1)}</div>1 eliminatoria</div><div><div class="dots">${dots('D',2)}</div>2 deficientes</div><div><div class="dots">${dots('D',1)}${dots('L',5)}</div>1 deficiente + 5 leves</div><div><div class="dots">${dots('L',10)}</div>10 leves</div></div>
+ <p class="note" style="margin:0">Una misma falta repetida cuenta cada vez. Con 1 deficiente y hasta 4 leves, o con hasta 9 leves, el resultado es APTO.</p></div>
+ <h3>Cómo calificar cada error</h3>
+ <div class="gtype"><div style="border-color:#f7d774"><b>L · Leve</b><br>Acción incorrecta o imprecisa que <b>no crea peligro</b> ni molesta a otros usuarios. Ej.: calar el motor, señalizar tarde.</div>
+ <div style="border-color:var(--amb)"><b>D · Deficiente</b><br>Error que <b>entorpece</b> a otros o crea un <b>riesgo potencial</b>, sin llegar a peligro real. Ej.: no señalizar, no observar antes de maniobrar.</div>
+ <div style="border-color:var(--red)"><b>E · Eliminatoria</b><br>Crea un <b>peligro real</b>, es una <b>infracción grave</b> o el examinador tiene que <b>intervenir</b> en los mandos. Ej.: saltarse un STOP, pisar una línea continua.</div></div>
+ <div class="card" style="margin-top:14px"><b>Método para valorar como examinador</b><ol style="margin:6px 0 0;padding-left:1.3em"><li>En cada maniobra sigue el orden <b>observación → señalización → ejecución</b>: cada fase tiene su propio código.</li><li>Anota en el momento el <b>código</b> y la <b>letra</b>, sin comentar nada al alumno durante la prueba.</li><li>Ante la duda, pregúntate si alguien tuvo que reaccionar: si otro tuvo que frenar o desviarse, E; si solo se le molestó o hubo riesgo, D; si no afectó a nadie, L.</li><li>Si tienes que tocar el doble mando o el volante, la falta es eliminatoria en el código de la maniobra que se estaba haciendo.</li><li>Al terminar, aplica la regla de arriba y repasa con el alumno cada código anotado.</li></ol></div>
+ <h3>Códigos de la hoja de examen</h3>
+ <input id="qG" type="search" placeholder="Buscar código o falta: 7.5, STOP, glorieta…" value="${esc(qG)}" style="width:100%;margin-bottom:10px" aria-label="Buscar código">
+ <div id="gl">${guiaList()}</div>
+ <p class="note">Los 13 apartados son los de la hoja oficial. Los subcódigos 1.1–1.2, 2.1–2.4, 3.1–3.3, 7.5, 7.6, 11.4, 12.4, 12.5 y 13.1.8 coinciden en varias fuentes; el resto de la numeración y todos los ejemplos son orientativos, y la calificación final depende de la situación y del criterio del examinador. Contrasta con la lista oficial de claves de la sede electrónica de la DGT (“Prueba de circulación en vías abiertas”).</p>`}
+function codSelect(){return `<select id="codSel" aria-label="Código de falta">${COD.map(([c,tit,,list],i)=>`<optgroup label="${i+1}. ${esc(tit)}">${list.map(([k,n])=>`<option value="${k}">${k} · ${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`}
+function codBlock(o){o.cod=o.cod||[];return `<label>Anotar falta por código (como en la hoja del examinador)</label><div class="qa">${codSelect()}<button type="button" class="btn qL" data-q="L">L</button><button type="button" class="btn qD" data-q="D">D</button><button type="button" class="btn qE" data-q="E">E</button></div><div class="ex" id="codEx" style="margin:0 0 6px"></div><div class="anot" id="anot"></div>`}
+function wireCodes(o){const P=$('#panel');
+ const cnt=(ci,t,d)=>{const c=CATS[ci];o.faltas[c]=o.faltas[c]||{L:0,D:0,E:0};o.faltas[c][t]=Math.max(0,(o.faltas[c][t]||0)+d);const el=$('#c'+ci+t);if(el)el.textContent=o.faltas[c][t];$('#verd').innerHTML=verdHTML(o.faltas)};
+ const draw=()=>{$('#anot').innerHTML=o.cod.map((x,i)=>{const d=CODIGOS.find(z=>z.k===x.k);return `<button type="button" data-rm="${i}" title="Quitar"><b class="${x.t}">${esc(x.k)} ${x.t}</b> ${esc(d?d.n:'')} ✕</button>`}).join('')||'<span class="note">Sin códigos anotados.</span>'};
+ const showEx=()=>{const d=CODIGOS.find(z=>z.k===$('#codSel').value);$('#codEx').innerHTML=d?exHTML(d.ex):''};
+ $('#codSel').onchange=showEx;showEx();draw();
+ P.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const d=CODIGOS.find(z=>z.k===$('#codSel').value);if(!d)return;o.cod.push({k:d.k,t:b.dataset.q});cnt(d.c,b.dataset.q,1);draw()});
+ $('#anot').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const x=o.cod.splice(+b.dataset.rm,1)[0];const d=CODIGOS.find(z=>z.k===x.k);if(d)cnt(d.c,x.t,-1);draw()}}
+
+// ---------- Progreso ----------
+const CS=['Comprob. previas','Instalación','Incorporación','Progresión','Despl. lateral','Adelantam.','Intersecciones','Cambio direcc.','Cambio sentido','Paradas/estac.','Señales','Luces','Otros'];
+const CLAVE=EJS.filter(e=>e!=='Conducción nocturna');
+const pts=f=>{const v=veredicto(f);return v.L+3*v.D+10*v.E};
+let filtroP='todos';
+function progreso(a){
+ const ps=pracDe(a.id).slice().reverse(); // cronológico
+ const ult=ps.slice(-5),ult3=ps.slice(-3);
+ const aptos5=ult.filter(p=>veredicto(p.faltas).ok).length;
+ const hechos=new Set();ps.forEach(p=>(p.ejercicios||[]).forEach(e=>hechos.add(e)));
+ const cob=CLAVE.filter(e=>hechos.has(e)).length/CLAVE.length;
+ const serie=ps.slice(-12).map(p=>({p,v:pts(p.faltas),ok:veredicto(p.faltas).ok}));
+ // tendencia: media primeras vs últimas prácticas
+ let tend=0.5;if(ps.length>=4){const h=Math.floor(ps.length/2);const m=arr=>arr.reduce((s,p)=>s+pts(p.faltas),0)/arr.length;const a1=m(ps.slice(0,h)),a2=m(ps.slice(h));tend=a1===0?(a2===0?1:0):Math.max(0,Math.min(1,0.5+(a1-a2)/(2*a1)))}
+ const min=ps.reduce((s,p)=>s+(+p.dur||0),0);
+ const nP=Math.min(1,ps.length/20);
+ const score=ps.length?Math.round(45*(ult.length?aptos5/ult.length:0)+25*cob+15*tend+15*nP):0;
+ const sinElim=ult3.every(p=>veredicto(p.faltas).E===0);
+ const req=[[ult3.length===3&&ult3.every(p=>veredicto(p.faltas).ok),'Últimas 3 prácticas en APTO'],[ult3.length>0&&sinElim,'Sin eliminatorias recientes'],[cob>=0.8,'80 % de ejercicios clave trabajados'],[ps.length>=10,'Al menos 10 prácticas']];
+ const listo=req.every(r=>r[0])&&score>=70;
+ const nivel=listo?3:(score>=55&&ps.length>=6)?2:1;
+ const cat={};ps.slice(-5).forEach(p=>{for(const k in p.faltas||{}){const f=p.faltas[k];cat[k]=(cat[k]||0)+(+f.L||0)+3*(+f.D||0)+10*(+f.E||0)}});
+ const debil=Object.entries(cat).filter(c=>c[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,2).map(c=>c[0]);
+ const falta=CLAVE.filter(e=>!hechos.has(e)).slice(0,3);
+ const cc={};ps.slice(-5).forEach(p=>(p.cod||[]).forEach(x=>{const k=x.k+' '+x.t;cc[k]=(cc[k]||0)+1}));const topCod=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ return{topCod,a,ps,score,nivel,req,serie,hechos,cob,min,aptos5,n5:ult.length,debil,falta}}
+const NIV={3:['Listo para examen','st3'],2:['Casi listo','st2'],1:['En formación','st1']};
+function gauge(score,nivel){const r=34,c=2*Math.PI*r,col=nivel===3?'var(--ok)':nivel===2?'var(--amb)':'var(--red)';
+ return `<svg class="gauge" viewBox="0 0 84 84" role="img" aria-label="Preparación ${score} de 100"><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--blue2)" stroke-width="10"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*score/100} ${c}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">${score}</text></svg>`}
+function spark(serie){if(serie.length<2)return '<p class="note" style="margin:0">Hacen falta 2 prácticas para ver la evolución.</p>';
+ const W=300,H=90,pl=4,pr=4,pt=8,pb=14,mx=Math.max(14,...serie.map(s=>s.v));
+ const x=i=>pl+i*(W-pl-pr)/(serie.length-1),y=v=>pt+(1-v/mx)*(H-pt-pb);
+ const line=serie.map((s,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(s.v).toFixed(1)).join(' ');
+ return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Puntos de penalización por práctica"><rect x="0" y="${pt}" width="${W}" height="${(y(10)-pt).toFixed(1)}" fill="var(--red)" opacity=".08"/><line x1="0" x2="${W}" y1="${y(10)}" y2="${y(10)}" stroke="var(--red)" stroke-dasharray="4 4" opacity=".6"/><text x="${W-4}" y="${y(10)-4}" text-anchor="end" font-size="10" fill="var(--red)">zona de riesgo</text><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>${serie.map((s,i)=>`<circle cx="${x(i)}" cy="${y(s.v)}" r="4.5" fill="${s.ok?'var(--ok)':'var(--red)'}" stroke="var(--card)" stroke-width="1.5"><title>${fmt(s.p.fecha)}: ${s.v} puntos</title></circle>`).join('')}<text x="${pl}" y="${H-2}" font-size="10" fill="var(--mut)">${fmt(serie[0].p.fecha)}</text><text x="${W-pr}" y="${H-2}" font-size="10" text-anchor="end" fill="var(--mut)">${fmt(serie.at(-1).p.fecha)}</text></svg>`}
+function heat(ps){const u=ps.slice(-6);if(!u.length)return '';
+ return `<div class="hm" style="grid-template-columns:minmax(0,8.5em) repeat(${u.length},minmax(0,1fr))"><span></span>${u.map(p=>`<span class="note" style="text-align:center">${parse(p.fecha).getDate()}/${parse(p.fecha).getMonth()+1}</span>`).join('')}${CATS.map((c,i)=>`<span title="${esc(c)}">${CS[i]}</span>${u.map(p=>{const f=p.faltas?.[c]||{};const k=+f.E?'e':+f.D?'d':+f.L?'l':'';return `<i class="${k}" title="${esc(c)}: ${+f.L||0} L, ${+f.D||0} D, ${+f.E||0} E"></i>`}).join('')}`).join('')}</div>
+ <div class="lg" style="margin-top:6px"><span><i style="background:var(--blue2)"></i>Sin faltas</span><span><i style="background:#f7d774"></i>Leve</span><span><i style="background:#f2a900"></i>Deficiente</span><span><i style="background:var(--red)"></i>Eliminatoria</span></div>`}
+function vProgreso(){
+ const all=alumnos().filter(a=>a.estado==='Activo').map(progreso).sort((x,y)=>y.score-x.score);
+ const c={3:0,2:0,1:0};all.forEach(r=>c[r.nivel]++);
+ const lista=all.filter(r=>filtroP==='todos'||String(r.nivel)===filtroP);
+ const segs=[['todos','Todos ('+all.length+')'],['3','Listos ('+c[3]+')'],['2','Casi ('+c[2]+')'],['1','En formación ('+c[1]+')']];
+ const card=r=>{const[n,cl]=NIV[r.nivel];return `<article class="pc s${r.nivel}">
+  <div class="ph">${gauge(r.score,r.nivel)}<div><h3>${esc(r.a.nombre)}</h3><span class="tag ${cl}">${n}</span><div class="note">${esc(r.a.permiso)} · ${r.ps.length} prácticas · ${esc(hm(r.min))}</div></div></div>
+  <div class="mini"><div><b>${r.n5?r.aptos5+'/'+r.n5:'—'}</b>APTO últimas</div><div><b>${Math.round(r.cob*100)} %</b>ejercicios</div><div><b>${r.serie.length?r.serie.at(-1).v:'—'}</b>pts última</div></div>
+  ${spark(r.serie)}
+  <ul class="req">${r.req.map(([ok,t])=>`<li class="${ok?'y':''}">${t}</li>`).join('')}</ul>
+  ${r.topCod.length?`<div class="cov"><b style="font-size:13px">Códigos repetidos:</b>${r.topCod.map(([k,n])=>`<span>${esc(k)} ×${n}</span>`).join('')}</div>`:''}
+  ${r.debil.length||r.falta.length?`<div class="rec"><b>Trabajar:</b> ${[...new Set([...r.debil,...r.falta])].map(esc).join(', ')}</div>`:''}
+  <details><summary>Ver faltas por apartado y ejercicios</summary>${heat(r.ps)||'<p class="note">Sin prácticas todavía.</p>'}<h4 style="margin:10px 0 4px">Ejercicios clave</h4><div class="cov">${CLAVE.map(e=>`<span class="${r.hechos.has(e)?'y':''}">${esc(e)}</span>`).join('')}</div></details>
+  <div class="seg"><button class="btn" data-np="${esc(r.a.id)}">+ Práctica</button>${r.nivel===3?`<button class="btn p" data-nx="${esc(r.a.id)}">Presentar a examen</button>`:''}</div></article>`};
+ return `<div class="bar"><h2>Progreso y preparación para examen</h2></div>
+ <div class="kpis"><div class="kpi" style="border-top:6px solid var(--ok)"><b>${c[3]}</b><span>listos para examen</span></div><div class="kpi" style="border-top:6px solid var(--amb)"><b>${c[2]}</b><span>casi listos</span></div><div class="kpi" style="border-top:6px solid var(--red)"><b>${c[1]}</b><span>en formación</span></div></div>
+ <div class="seg" style="margin-bottom:14px">${segs.map(([k,t])=>`<button class="chip${filtroP===k?' on':''}" data-fp="${k}">${t}</button>`).join('')}</div>
+ ${all.length?(lista.length?`<div class="pg">${lista.map(card).join('')}</div>`:'<p class="empty">Ningún alumno en este grupo.</p>'):'<p class="empty">No hay alumnos activos. Da de alta alumnos y registra prácticas para ver su progreso.</p>'}
+ <details class="card" style="margin-top:14px"><summary>Cómo se calcula la preparación</summary><p class="note">Nota de 0 a 100: 45 % prácticas en APTO entre las 5 últimas (criterio DGT), 25 % ejercicios clave trabajados, 15 % tendencia de faltas (menos puntos que al principio) y 15 % número de prácticas (máximo a las 20). Puntos de penalización: leve 1, deficiente 3, eliminatoria 10. <b>Listo para examen</b> = nota ≥ 70 y se cumplen los 4 requisitos. <b>Casi listo</b> = nota ≥ 55 y al menos 6 prácticas. Es una orientación: la decisión final es tuya.</p></details>`}
+
+// ---------- Formularios ----------
+function open(html){$('#panel').innerHTML=html;$('#sheet').classList.add('on');$('#panel').querySelector('input,select,button')?.focus()}
+function close(){$('#sheet').classList.remove('on')}
+const aOpts=sel=>alumnos().filter(a=>a.estado==='Activo'||a.id===sel).map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.nombre)}</option>`).join('');
+
+function fAlumno(id){const a=S.a[id]||{id:uid(),nombre:'',tel:'',permiso:'B',estado:'Activo',alta:ymd(new Date()),notas:''};
+ open(`<h3>${id?'Editar alumno':'Nuevo alumno'}</h3><form id="fm"><div class="f"><label>Nombre y apellidos<input name="nombre" required value="${esc(a.nombre)}"></label><label>Teléfono<input name="tel" type="tel" value="${esc(a.tel)}"></label>
+ <label>Permiso<select name="permiso">${['B','A1','A2','A','C','D','BE','AM'].map(p=>`<option${p===a.permiso?' selected':''}>${p}</option>`).join('')}</select></label>
+ <label>Estado<select name="estado">${['Activo','Aprobado','Baja'].map(p=>`<option${p===a.estado?' selected':''}>${p}</option>`).join('')}</select></label>
+ <label>Fecha de alta<input type="date" name="alta" value="${esc(a.alta)}"></label></div>
+ <label>Notas<textarea name="notas">${esc(a.notas)}</textarea></label>
+ <div class="acts"><button class="btn p">Guardar</button><button type="button" class="btn" data-close>Cancelar</button>${id?'<button type="button" class="btn d" id="delA">Borrar alumno</button>':''}</div></form>`);
+ $('#fm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));put('a',{...a,...d,nombre:d.nombre.trim()});selA=a.id;close()};
+ if(id)$('#delA').onclick=ev=>confirmar(ev.target,()=>{del('a',id);selA=null;close()})}
+
+function faltasGrid(f){return `<table class="grid"><thead><tr><th>Apartado (hoja DGT)</th><th class="n L">Leve</th><th class="n D">Defic.</th><th class="n E">Elim.</th></tr></thead><tbody>${CATS.map((c,i)=>`<tr><td>${esc(c)}</td>${['L','D','E'].map(t=>`<td class="n"><span class="cnt"><button type="button" data-c="${i}" data-t="${t}" data-d="-1" aria-label="Quitar">−</button><b id="c${i}${t}">${f[c]?.[t]||0}</b><button type="button" data-c="${i}" data-t="${t}" data-d="1" aria-label="Añadir">+</button></span></td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function verdHTML(f){const v=veredicto(f);return `<div class="verdict ${v.ok?'ok':'ko'}">${v.ok?'APTO':'NO APTO'} <small>${v.L} leves · ${v.D} deficientes · ${v.E} eliminatorias</small></div>`}
+function wireGrid(f){$('#panel').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=CATS[b.dataset.c],t=b.dataset.t;f[c]=f[c]||{L:0,D:0,E:0};f[c][t]=Math.max(0,(f[c][t]||0)+ +b.dataset.d);$('#c'+b.dataset.c+t).textContent=f[c][t];$('#verd').innerHTML=verdHTML(f)})}
+
+function fPractica(id,fecha,alumno){
+ if(!alumnos().length){open(`<h3>Primero, un alumno</h3><p>Necesitas dar de alta al menos un alumno para registrar prácticas.</p><div class="acts"><button class="btn p" id="goA">+ Alumno</button><button class="btn" data-close>Cancelar</button></div>`);$('#goA').onclick=()=>fAlumno();return}
+ const now=new Date();const p=S.p[id]?structuredClone(S.p[id]):{id:uid(),alumno:alumno||selA||alumnos()[0].id,fecha:fecha||ymd(now),hora:pad(now.getHours())+':00',dur:45,ejercicios:[],faltas:{},nota:''};
+ const ej=new Set(p.ejercicios);
+ open(`<h3>${id?'Práctica':'Nueva práctica'}</h3><form id="fm"><div class="f"><label>Alumno<select name="alumno">${aOpts(p.alumno)}</select></label><label>Fecha<input type="date" name="fecha" required value="${esc(p.fecha)}"></label><label>Hora<input type="time" name="hora" value="${esc(p.hora)}"></label><label>Duración (min)<input type="number" name="dur" min="0" step="5" value="${esc(p.dur)}"></label></div>
+ <label>Ejercicios trabajados</label><div class="chips" id="ejs">${EJS.map(e=>`<button type="button" class="chip${ej.has(e)?' on':''}" data-e="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+ ${codBlock(p)}<details><summary>Contar faltas por apartado (sin código)</summary>${faltasGrid(p.faltas)}</details><div id="verd">${verdHTML(p.faltas)}</div>
+ <label>Observaciones<textarea name="nota">${esc(p.nota)}</textarea></label>
+ <div class="acts"><button class="btn p">Guardar</button><button type="button" class="btn" data-close>Cancelar</button>${id?'<button type="button" class="btn d" id="delP">Borrar</button>':''}</div></form>`);
+ $('#ejs').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const v=b.dataset.e;ej.has(v)?ej.delete(v):ej.add(v);b.classList.toggle('on')};
+ wireGrid(p.faltas);wireCodes(p);
+ $('#fm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));put('p',{...p,...d,dur:+d.dur||0,ejercicios:[...ej]});close()};
+ if(id)$('#delP').onclick=ev=>confirmar(ev.target,()=>{del('p',id);close()})}
+
+function fExamen(id,al){
+ if(!alumnos().length){fPractica();return}
+ const x=S.x[id]?structuredClone(S.x[id]):{id:uid(),alumno:al||selA||alumnos()[0].id,fecha:ymd(new Date()),hora:'',tipo:'Práctico',examinador:'',resultado:'Apto',faltas:{},notas:''};
+ open(`<h3>${id?'Examen':'Nuevo examen'}</h3><form id="fm"><div class="f"><label>Alumno presentado<select name="alumno">${aOpts(x.alumno)}</select></label><label>Fecha<input type="date" name="fecha" required value="${esc(x.fecha)}"></label><label>Hora<input type="time" name="hora" value="${esc(x.hora)}"></label>
+ <label>Tipo<select name="tipo" id="tipo">${['Práctico','Teórico'].map(t=>`<option${t===x.tipo?' selected':''}>${t}</option>`).join('')}</select></label>
+ <label>Resultado<select name="resultado">${['Apto','No apto','No presentado'].map(t=>`<option${t===x.resultado?' selected':''}>${t}</option>`).join('')}</select></label>
+ <label>Examinador/a<input name="examinador" value="${esc(x.examinador)}"></label></div>
+ <div id="fx"${x.tipo==='Práctico'?'':' hidden'}>${codBlock(x)}<details><summary>Contar faltas por apartado (sin código)</summary>${faltasGrid(x.faltas)}</details><div id="verd">${verdHTML(x.faltas)}</div><p class="note">El cálculo es orientativo; el resultado que cuenta es el que elijas arriba.</p></div>
+ <label>Notas<textarea name="notas">${esc(x.notas)}</textarea></label>
+ <div class="acts"><button class="btn p">Guardar</button><button type="button" class="btn" data-close>Cancelar</button>${id?'<button type="button" class="btn d" id="delX">Borrar</button>':''}</div></form>`);
+ wireGrid(x.faltas);wireCodes(x);
+ $('#tipo').onchange=e=>{$('#fx').hidden=e.target.value!=='Práctico'};
+ $('#fm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const a=S.a[d.alumno];
+  put('x',{...x,...d,faltas:d.tipo==='Práctico'?x.faltas:{},cod:d.tipo==='Práctico'?x.cod:[]});
+  if(a&&d.tipo==='Práctico'&&d.resultado==='Apto'&&a.estado==='Activo')put('a',{...a,estado:'Aprobado'});close()};
+ if(id)$('#delX').onclick=ev=>confirmar(ev.target,()=>{del('x',id);close()})}
+
+function confirmar(btn,fn){if(btn.dataset.sure){fn();return}btn.dataset.sure=1;btn.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.sure;btn.textContent='Borrar'}},4000)}
+
+// ---------- Render y eventos ----------
+const VIEWS={semana:vSemana,alumnos:vAlumnos,progreso:vProgreso,guia:vGuia,examenes:vExamenes,datos:vDatos};
+function cur(){const h=location.hash.slice(1);return VIEWS[h]?h:'semana'}
+function render(){const v=cur();$('#view').innerHTML=VIEWS[v]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+addEventListener('hashchange',render);
+$('#view').addEventListener('input',e=>{if(e.target.id==='qG'){qG=e.target.value;$('#gl').innerHTML=guiaList()}});
+$('#view').addEventListener('click',e=>{const t=e.target.closest('button,tr,[data-p],[data-x]');if(e.target.closest('summary'))return;if(!t)return;
+ if(t.dataset.p)return fPractica(t.dataset.p);if(t.dataset.x)return fExamen(t.dataset.x);
+ if(t.dataset.add)return fPractica(null,t.dataset.add);
+ if(t.dataset.np)return fPractica(null,null,t.dataset.np);if(t.dataset.nx)return fExamen(null,t.dataset.nx);
+ if(t.dataset.fp){filtroP=t.dataset.fp;return render()}
+ if(t.dataset.a){selA=t.dataset.a;return render()}
+ const id=t.id;
+ if(id==='wPrev'){wk=addD(wk,-7);render()}else if(id==='wNext'){wk=addD(wk,7);render()}else if(id==='wHoy'){wk=lunes(new Date());render()}
+ else if(id==='bNewA')fAlumno();else if(id==='bEdA')fAlumno(selA);else if(id==='bPA')fPractica(null,null,selA);else if(id==='bNewX2')fExamen();
+ else if(id==='bCopy'){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>$('#cpOk').textContent='Copiado ✓',()=>$('#cpOk').textContent='No se pudo copiar')}
+ else if(id==='bImp'){try{const j=JSON.parse($('#imp').value);if(!j.a||!j.p||!j.x)throw 0;
+  for(const k of['a','p','x'])for(const v of Object.values(j[k]))if(v&&v.id)put(k,v);$('#impOk').textContent='Importado ✓'}catch(_){$('#impOk').textContent='El texto no es una copia válida'}}});
+$('#view').addEventListener('click',e=>{if(e.target.id!=='bDl')return;const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='autoescuela-copia-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();$('#dlOk').textContent='Copia descargada ✓'});
+$('#view').addEventListener('change',e=>{if(e.target.id!=='fUp'||!e.target.files[0])return;e.target.files[0].text().then(t=>{try{const j=JSON.parse(t);if(!j.a||!j.p||!j.x)throw 0;for(const k of['a','p','x'])for(const v of Object.values(j[k]))if(v&&v.id)put(k,v);$('#dlOk').textContent='Copia restaurada ✓'}catch(_){$('#dlOk').textContent='El archivo no es una copia válida'}})});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('#bNewP').onclick=()=>fPractica();$('#bNewX').onclick=()=>fExamen();
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+init();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+CONTROL DE ALUMNOS - AUTOESCUELA (versión instalable, funciona sin internet)
+
+1. PUBLICARLA (una sola vez, desde un ordenador)
+   - Descomprime este ZIP: queda una carpeta "app-offline".
+   - Entra en https://app.netlify.com/drop y arrastra la carpeta entera.
+     (Crear una cuenta gratuita hace que el enlace no caduque.)
+   - Te da un enlace del tipo https://nombre.netlify.app  -> ese es el de la app.
+     Puedes cambiar el nombre en "Site configuration > Change site name".
+
+2. INSTALARLA EN EL MÓVIL (cada persona en su teléfono)
+   - Abre el enlace CON INTERNET una vez.
+   - iPhone (Safari): botón Compartir -> "Añadir a pantalla de inicio".
+   - Android (Chrome): menú ⋮ -> "Instalar aplicación" o "Añadir a pantalla de inicio".
+   - Desde ese momento se abre desde el icono y funciona sin internet.
+
+3. LOS DATOS
+   - Se guardan solo en ese teléfono. Cada persona tiene los suyos.
+   - Haz copias en la pestaña "Datos" -> "Descargar copia (archivo)" y guárdalas
+     (correo, Drive...). Con "Restaurar desde archivo" se recuperan, también en otro móvil.
+   - No borres los datos del navegador/de la app o perderás la información.
+
+4. ACTUALIZAR
+   - Si recibes una versión nueva, arrastra la carpeta nueva en Netlify (Deploys).
+     Los datos guardados en los móviles no se pierden. Cambia "autoescuela-v1" en sw.js
+     por v2, v3... para que los móviles cojan la versión nueva.
